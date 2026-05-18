@@ -108,6 +108,12 @@ variable "release_channel" {
   default     = "STABLE"
 }
 
+variable "gateway_api_channel" {
+  type        = string
+  description = "The gateway api channel of this cluster. Accepted values are `CHANNEL_STANDARD` and `CHANNEL_DISABLED`."
+  default     = null
+}
+
 variable "maintenance_start_time" {
   type        = string
   description = "Time window specified for daily maintenance operations in RFC3339 format"
@@ -249,4 +255,15 @@ variable "node_pools" {
       initial_node_count = 2
     }
   ]
+}
+
+variable "managed_opentelemetry_config" {
+  type = object({
+    scope = string
+  })
+  description = "The Managed OpenTelemetry infrastructure execution block configuration. Available options include SCOPE_UNSPECIFIED, NONE, and COLLECTION_AND_INSTRUMENTATION_COMPONENTS."
+  
+  default = {
+    scope = "COLLECTION_AND_INSTRUMENTATION_COMPONENTS"
+  }
 }
