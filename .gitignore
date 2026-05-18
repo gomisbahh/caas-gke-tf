@@ -1,3 +1,5 @@
 modules
 terraform.tfvars
+terraform.*
+.terraform*
 GEMINI.md

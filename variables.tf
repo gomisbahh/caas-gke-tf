@@ -96,6 +96,66 @@ variable "datapath_provider" {
   default     = "ADVANCED_DATAPATH"
 }
 
+variable "kubernetes_version" {
+  type        = string
+  description = "The Kubernetes version of the masters. If set to 'latest' it will pull latest available version in the selected region. The module enforces certain minimum versions to ensure that specific features are available. "
+  default     = null
+}
+
+variable "release_channel" {
+  type        = string
+  description = "The release channel of this cluster. Accepted values are `UNSPECIFIED`, `RAPID`, `REGULAR` and `STABLE`. Defaults to `REGULAR`."
+  default     = "STABLE"
+}
+
+variable "maintenance_start_time" {
+  type        = string
+  description = "Time window specified for daily maintenance operations in RFC3339 format"
+  default     = "05:00"
+}
+
+variable "maintenance_exclusions" {
+  type        = list(object({ name = string, start_time = string, end_time = string, exclusion_scope = string }))
+  description = "List of maintenance exclusions. A cluster can have up to three"
+  default     = []
+}
+
+variable "maintenance_end_time" {
+  type        = string
+  description = "Time window specified for recurring maintenance operations in RFC3339 format"
+  default     = ""
+}
+
+variable "maintenance_recurrence" {
+  type        = string
+  description = "Frequency of the recurring maintenance window in RFC5545 format."
+  default     = ""
+}
+
+variable "monitoring_enable_managed_prometheus" {
+  type        = bool
+  description = "(Beta) Configuration for Managed Service for Prometheus. Whether or not the managed collection is enabled."
+  default     = false
+}
+
+variable "monitoring_enable_observability_metrics" {
+  type        = bool
+  description = "Whether or not the advanced datapath metrics are enabled."
+  default     = false
+}
+
+variable "monitoring_enable_observability_relay" {
+  type        = bool
+  description = "Whether or not the advanced datapath relay is enabled."
+  default     = false
+}
+
+variable "monitoring_enabled_components" {
+  type        = list(string)
+  description = "List of services to monitor: SYSTEM_COMPONENTS, APISERVER, SCHEDULER, CONTROLLER_MANAGER, WORKLOADS. Empty list is default GKE configuration."
+  default     = []
+}
+
 variable "cluster_autoscaling" {
   description = "Cluster autoscaling configuration"
   type = object({
@@ -121,6 +181,8 @@ variable "cluster_autoscaling" {
     max_memory_gb       = 1000
     min_memory_gb       = 1
     gpu_resources       = []
+    enable_secure_boot = true
+    enable_integrity_monitoring = true
     auto_repair         = true
     auto_upgrade        = true
   }
@@ -129,12 +191,36 @@ variable "cluster_autoscaling" {
 variable "add_cluster_firewall_rules" {
   description = "Whether to add cluster firewall rules"
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "create_service_account" {
+  type        = bool
+  description = "Defines if service account specified to run nodes should be created. Explicitly set to false if var.compute_engine_service_account is set to avoid 'value depends on resource attributes that cannot be determined until apply' errors."
+  default     = false
+}
+
+variable "gke_backup_agent_config" {
+  type        = bool
+  description = "(Beta) Whether Backup for GKE agent is enabled for this cluster."
+  default     = false
 }
 
 variable "grant_registry_access" {
   description = "Whether to grant registry access to GKE nodes"
   type        = bool
+  default     = true
+}
+
+variable "disable_default_snat" {
+  type        = bool
+  description = "Whether to disable the default SNAT to support the private use of public IP addresses"
+  default     = false
+}
+
+variable "deletion_protection" {
+  type        = bool
+  description = "Whether or not to allow Terraform to destroy the cluster."
   default     = true
 }
 
@@ -158,6 +244,8 @@ variable "node_pools" {
       auto_repair        = true
       auto_upgrade       = true
       preemptible        = false
+      enable_secure_boot = true
+      enable_integrity_monitoring = true
       initial_node_count = 2
     }
   ]

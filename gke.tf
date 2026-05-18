@@ -12,6 +12,8 @@ module "gke" {
   ip_range_pods     = var.ip_range_pods
   ip_range_services = var.ip_range_services
 
+  deletion_protection = false # By default, it is NOT allowed to destroy the cluster by TF
+
   # Private Cluster with PSC setup
   enable_private_endpoint = var.enable_private_endpoint
   # master_ipv4_cidr_block is purposely omitted for PSC clusters (GKE 1.29+)
@@ -24,7 +26,8 @@ module "gke" {
 
   add_cluster_firewall_rules     = var.add_cluster_firewall_rules
   grant_registry_access          = var.grant_registry_access
-  compute_engine_service_account = google_service_account.gke_node_sa.email
+  compute_engine_service_account = google_service_account.gke_caas_node_sa.email
+  monitoring_enable_managed_prometheus = var.monitoring_enable_managed_prometheus
 
   # We use node_pools defined in local variable in gke-nodes.tf to ensure they are managed within the module
   node_pools = local.node_pools

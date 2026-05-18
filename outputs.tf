@@ -14,13 +14,3 @@ output "ca_certificate" {
   value       = module.gke.ca_certificate
   sensitive   = true
 }
-
-output "network_name" {
-  description = "VPC Network name"
-  value       = google_compute_network.vpc.name
-}
-
-output "subnet_name" {
-  description = "Subnet name"
-  value       = google_compute_subnetwork.subnet.name
-}
