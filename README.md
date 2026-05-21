@@ -1,3 +1,108 @@
+# GKE Terraform Deployment
+
+Welcome! This repository contains a Terraform sample for deploying a secure, private Google Kubernetes Engine (GKE) cluster. It utilizes the official Google Cloud `safer-cluster` module, following best practices for security and network isolation.
+
+## Architecture Overview
+
+- **Private GKE Cluster**: Nodes do not have public IP addresses.
+- **Control Plane Security**: Access is restricted using Master Authorized Networks.
+- **Outbound Connectivity**: Managed via Cloud NAT and Cloud Router.
+- **Autoscaling**: Cluster autoscaling is configured to optimize utilization.
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed and configured:
+
+1. **Google Cloud SDK (`gcloud`)**: Install instructions
+2. **Terraform**: (Version `>= 1.3.0` required). Install instructions
+3. **GCP Project**: An active Google Cloud Project with billing enabled.
+4. **Required Infrastructure**: This code assumes the following network resources exist, as they are typically managed by a dedicated network team:
+   - A VPC Network and Subnetwork (with secondary ranges for Pods and Services).
+   - A Google Cloud Service Account for GKE nodes.
+   - Enabled GCP APIs (`compute.googleapis.com` and `container.googleapis.com`).
+
+### Example Network Setup
+
+If you do not already have a VPC and Subnetwork configured by your network team, you can use the following `gcloud` commands to create a compatible network setup for this deployment:
+
+```bash
+# 1. Create the custom VPC Network
+gcloud compute networks create gke-vpc \
+    --project=<YOUR_PROJECT_ID> \
+    --subnet-mode=custom
+
+# 2. Create the Subnetwork with identical secondary IP ranges expected by Terraform
+gcloud compute networks subnets create gke-subnet \
+    --project=<YOUR_PROJECT_ID> \
+    --network=gke-vpc \
+    --region=us-central1 \
+    --range=10.2.0.0/24 \
+    --secondary-range=pods-range=100.64.0.0/10,services-range=10.1.0.0/20
+```
+
+## Step-by-Step Deployment Instructions
+
+### Step 1: Authenticate with Google Cloud
+
+Authenticate your local environment to allow Terraform to interact with your GCP project:
+
+```bash
+gcloud auth application-default login
+gcloud config set project <YOUR_PROJECT_ID>
+```
+
+### Step 2: Configure Variables
+
+Review the `variables.tf` file or create a `terraform.auto.tfvars` file to override the defaults. At a minimum, you may want to set your project ID and region:
+
+```hcl
+# terraform.auto.tfvars
+project_id   = "your-gcp-project-id"
+region       = "us-central1"
+cluster_name = "your-gke-cluster-name"
+```
+
+### Step 3: Initialize Terraform
+
+Initialize the working directory containing the Terraform configuration files. This will download the required providers and modules.
+
+```bash
+terraform init
+```
+
+### Step 4: Plan the Deployment
+
+Generate an execution plan to see exactly what infrastructure Terraform will create:
+
+```bash
+terraform plan -out=tfplan
+```
+
+### Step 5: Apply the Configuration
+
+Deploy the cluster and networking resources to your GCP environment. This process typically takes 15-20 minutes.
+
+```bash
+terraform apply tfplan
+```
+
+### Step 6: Connect to Your Cluster
+
+Once the deployment is complete, fetch the cluster credentials to configure `kubectl`:
+
+```bash
+gcloud container clusters get-credentials your-gke-cluster --region us-central1 --project your-gcp-project-id
+```
+*Note: Since this is a private cluster, you must run this command from an environment that has network access to the master authorized networks (e.g., a Bastion host, VPN, or a network configured within `master_authorized_networks` inside `variables.tf`).*
+
+### Step 7: Clean Up (Optional)
+
+When you are finished testing, you can destroy the resources to avoid incurring further charges:
+
+```bash
+terraform destroy
+```
+
 ## Inputs
 
 | Name | Description | Type | Default | Required |
@@ -52,4 +157,3 @@
 | registry\_project\_ids | Projects holding Google Container Registries. If empty, we use the cluster project. If a service account is created and the `grant_registry_access` variable is set to `true`, the `storage.objectViewer` role is assigned on these projects. | `list(string)` | `[]` | no |
 | release\_channel | The release channel of this cluster. Accepted values are `UNSPECIFIED`, `RAPID`, `REGULAR` and `STABLE`. Defaults to `REGULAR`. | `string` | `"STABLE"` | no |
 | subnetwork | The subnetwork to host the cluster in | `string` | n/a | yes |
-
